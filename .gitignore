@@ -84,3 +84,8 @@ LED_Test.*
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# Local tooling and build logs
+outputs/
+.deeptutor/
+USER/*.log

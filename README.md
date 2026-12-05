@@ -2,20 +2,27 @@
 
 This project is an interactive display system based on the **STM32F103C8T6** microcontroller, driving a 0.96-inch I2C OLED (SSD1306). 
 
-Unlike basic text-only demos, this project implements a complete **Finite State Machine (FSM)** architecture to handle custom bitmap rendering, boot animations, and an interactive terminal menu UI.
+Unlike basic text-only demos, this project implements a complete **Finite State Machine (FSM)** architecture to handle custom bitmap rendering, boot animations, an interactive terminal menu, a Snake game, a real-time sensor visualization page, a live FFT view, a system diagnostics page, and persisted device settings.
 
 ##  UI Showcase
 
-The system boots up with a custom 128x64 Rhodes Island logo, featuring a normal/inverted blinking animation. After the boot sequence, it transitions smoothly into an "Arknights" terminal-style menu with a moving cursor.
+The system boots up with a custom 128x64 Rhodes Island logo, featuring a normal/inverted blinking animation. After the boot sequence, it transitions smoothly into an "Arknights" terminal-style menu with a moving cursor. All five entries are wired: Terminal launches Snake, Squads opens the system diagnostics page, Operator opens the live FFT view, Store opens persisted settings, and Base opens the live sensor page.
 
 ![UI Showcase](https://cdn.jsdelivr.net/gh/Akira2383/STM32-OLED-Interactive-UI@main/images/ui_showcase.gif)
 
 ##  Key Features
 
-*   **Custom Bitmap Rendering:** Implemented a low-level `ShowPicture` function to parse 1024-byte hex arrays into OLED GRAM pixels, displaying a full-screen 128x64 image.
-*   **Finite State Machine (FSM):** Decoupled the UI logic into distinct states (`STATE_BOOT` and `STATE_MENU`), ensuring smooth transitions and preventing rendering conflicts.
+*   **Custom Bitmap Rendering:** Implemented a low-level `ShowPicture` / `UI_DrawBMP_Fast` function to parse 1024-byte hex arrays into OLED GRAM pixels, displaying a full-screen 128x64 image.
+*   **Finite State Machine (FSM):** Decoupled the UI logic into distinct states (`STATE_BOOT`, `STATE_MENU`, `STATE_SENSOR_PAGE`, `STATE_OPERATOR_PAGE`, `STATE_SETTINGS`, `STATE_SYSTEM_INFO`), ensuring smooth transitions and preventing rendering conflicts.
+*   **Interactive Terminal Menu:** Five menu entries with a looping cursor. Next supports hold-to-repeat scrolling; a short Enter press activates the entry and a long Enter press goes back from any sub-page.
+*   **Snake Game:** A self-contained game mode on a 32x16 grid (4x4 pixel cells, 150ms steps) with wall/self collision detection, a win condition, and a blinking end screen.
+*   **Live Sensor Page:** The ADC on PA0 runs in free-running conversion and is decimated to 1 kHz by the 1 ms timer into a 128-sample ring buffer using the full 12-bit range. The upper half renders an auto-gaining waveform (~30ms refresh), while the lower half shows the voltage, raw ADC value, and a progress bar (~100ms refresh).
+*   **Operator Spectrum Page:** The Operator menu entry opens a live FFT view. `spectrum.c` runs a 128-point fixed-point FFT (mean removal, Hann window, Q15 twiddles, lookup-table square root) over the 12-bit ADC samples and reduces 64 bins into 16 bars. The title sits in the upper half and the bars in the lower half. Note: the PA0 light-sensor input is slow-varying, so the bars mostly reflect quantization and ripple noise rather than a meaningful spectrum.
+*   **System Diagnostics Page (Squads):** Reads the internal temperature sensor and Vrefint through the ADC injected group (without disturbing the PA0 stream), estimates VDD, and shows uptime, reset cause, and per-key press counters.
+*   **Persisted Settings (Store):** OLED contrast and display inversion are stored in the last 1 KB flash page with a magic value and checksum; the Snake high score is stored there as well. Settings survive power cycles without an external EEPROM.
 *   **Hardware-to-Software I2C Fallback:** Attempted to use the STM32 hardware I2C peripheral (`I2C1`). Due to the infamous "F103 I2C Bus Deadlock" hardware bug causing the system to hang, I gracefully rolled back to a stable software-simulated I2C driver. The UI logic remains completely independent of the underlying driver.
-*   **Professional UI/UX Design:** Implemented menu cursor loops with intentional delays for a breathing effect, simulating a real embedded product interface.
+*   **Event-Driven Key Driver:** Two keys in use (PA1 Next, PA2 Enter), scanned from the 1 ms timer interrupt with a 20 ms stable-time debounce state machine. Events are `DOWN` (used by the game), `CLICK`, `LONG` (600 ms), and `REPEAT` (after 400 ms, every 120 ms), consumed through `Key_GetEvent()`. State transitions suppress any in-progress press until release so it cannot leak into the next page.
+*   **Independent Watchdog:** LSI 40kHz with a /64 prescaler and reload value 1875, giving roughly a 3-second timeout.
 
 ##  Hardware Setup
 
@@ -24,18 +31,22 @@ The STM32 is connected to the OLED using flying wires (no breadboard for better 
 *   **GND**: GND
 *   **SCL**: PB6 (Software I2C)
 *   **SDA**: PB7 (Software I2C)
+*   **Keys**: PA1 (Next), PA2 (Enter) — internal pull-up, active low. PA3/PA5/PA6 are left as spare inputs (the original 5-key pad is prone to contact issues, so only two keys are used).
+*   **Analog Input**: PA0 (ADC1 Channel 0, 0–3.3V)
+
+Note: PA2 is defined as `OLED_RES` in `oled.h`, but that initialization is commented out and the pin is actually used as the Enter key.
 
 ![Hardware Setup](https://cdn.jsdelivr.net/gh/Akira2383/STM32-OLED-Interactive-UI@main/images/setup.jpg)
 
 ##  Tech Stack & Architecture
 
 *   **MCU**: STM32F103C8T6 (ARM Cortex-M3)
-*   **Toolchain**: Keil MDK (ARMCC v5)
+*   **Toolchain**: Keil MDK-ARM V5.39 (ARMCC v5.06 update 6)
 *   **Version Control**: Git / GitHub Desktop
 *   **Image Processing**: PCtoLCD2002 (Column-by-column C51 format)
 
 **Architecture Note:** 
-The `main.c` handles only the application logic (FSM and UI rendering). The `oled.c` acts as the hardware abstraction layer (HAL), handling the I2C communication. This decoupling allows for easy future upgrades (e.g., switching to SPI or a different screen).
+The `main.c` handles only the application logic (FSM and UI rendering). The `oled.c` acts as the hardware abstraction layer (HAL), handling the I2C communication. This decoupling allows for easy future upgrades (e.g., switching to SPI or a different screen). All rendering, including bitmap blits, is buffered in `OLED_GRAM[144][8]` and flushed to the panel in page-sized I2C bursts, either with `OLED_Refresh()` or with `OLED_RefreshPages()` when only part of the screen changed.
 
 ## How to Build
 
@@ -43,3 +54,5 @@ The `main.c` handles only the application logic (FSM and UI rendering). The `ole
 2. Open `USER/OLED.uvprojx` in Keil MDK.
 3. Build the project (`F7`).
 4. Flash the code to the board using DAP-Link or ST-Link (`F8`).
+
+The build produces `OBJ/OLED.axf` and `OBJ/OLED.hex`. There is no CMake/Make/CI setup; verification is a successful uVision build followed by hardware execution.
