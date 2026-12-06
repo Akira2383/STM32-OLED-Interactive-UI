@@ -36,7 +36,7 @@ void OLED_DisplayTurn(u8 i)
 //延时
 void IIC_delay(void)
 {
-	u8 t=3;
+	volatile u8 t=3;
 	while(t--);
 }
 
@@ -162,10 +162,13 @@ void OLED_DisPlay_Off(void)
 }
 
 //更新显存到OLED	
-void OLED_Refresh(void)
+void OLED_RefreshPages(u8 start_page, u8 end_page)
 {
 	u8 i,n;
-	for(i=0;i<8;i++)
+
+	if (start_page > 7) start_page = 7;
+	if (end_page > 7) end_page = 7;
+	for(i=start_page;i<=end_page;i++)
 	{
 		OLED_WR_Byte(0xb0+i,OLED_CMD); //设置行起始地址
 		OLED_WR_Byte(0x00,OLED_CMD);   //设置低列起始地址
@@ -183,7 +186,29 @@ void OLED_Refresh(void)
 		I2C_Stop();
   }
 }
+
+void OLED_Refresh(void)
+{
+	OLED_RefreshPages(0, 7);
+}
 //清屏函数
+void OLED_ClearPages(u8 start_page, u8 end_page)
+{
+	u8 i,n;
+
+	if (start_page > 7) start_page = 7;
+	if (end_page > 7) end_page = 7;
+
+	for(i=start_page;i<=end_page;i++)
+	{
+		for(n=0;n<128;n++)
+		{
+			OLED_GRAM[n][i]=0;
+		}
+	}
+}
+
+
 void OLED_Clear(void)
 {
 	u8 i,n;

@@ -4,6 +4,7 @@
 #include "key.h"
 #include "timer.h"
 #include "bsp_iwdg.h"
+#include "settings.h"
 #include "stdlib.h"
 
 /*==================== 游戏参数 ====================*/
@@ -29,19 +30,32 @@ static SnakeDir cur_dir;
 static SnakeDir nxt_dir;
 static u8  food_x, food_y;
 static u32 last_move_ms;
+static u8  turn_used;
+static u16 score;
 
 /*==================== 内部函数 ====================*/
 
-/* 下/next 顺时针转向，enter 逆时针转向 */
+/* 下/next 顺时针转向，enter 逆时针转向；每个移动周期最多接受一次转向 */
 static void Snake_ReadKeys(void)
 {
-    Key_Scan(&key_next);
-    Key_Scan(&key_enter);
+    KeyEvent_t next_event = Key_GetEvent(&key_next);
+    KeyEvent_t enter_event = Key_GetEvent(&key_enter);
 
-    if (Key_GetEvent(&key_next) == KEY_EVENT_DOWN)
+    if (turn_used)
+    {
+        return;
+    }
+
+    if (next_event == KEY_EVENT_DOWN)
+    {
         nxt_dir = (SnakeDir)(((u8)nxt_dir + 1) % 4);
-    if (Key_GetEvent(&key_enter) == KEY_EVENT_DOWN)
+        turn_used = 1;
+    }
+    else if (enter_event == KEY_EVENT_DOWN)
+    {
         nxt_dir = (SnakeDir)(((u8)nxt_dir + 3) % 4);
+        turn_used = 1;
+    }
 }
 
 /* 判断两个方向是否相反 */
@@ -132,6 +146,7 @@ static SnakeResult Snake_Update(void)
     if ((u8)nx == food_x && (u8)ny == food_y)
     {
         if (snake_len < SNAKE_MAX_LEN) snake_len++;
+        score++;
         Snake_PlaceFood();
     }
 
@@ -169,9 +184,6 @@ static void Snake_DrawEndMessage(const char *message)
 /* 扫描可用按键，任意键按下返回 1 */
 static u8 Snake_AnyKey(void)
 {
-    Key_Scan(&key_next);
-    Key_Scan(&key_enter);
-
     if (Key_GetEvent(&key_next) == KEY_EVENT_DOWN) return 1;
     if (Key_GetEvent(&key_enter) == KEY_EVENT_DOWN) return 1;
     return 0;
@@ -180,6 +192,7 @@ static u8 Snake_AnyKey(void)
 static void Snake_Init(void)
 {
     snake_len = 3;
+    score = 0;
     snake_x[0] = 16; snake_y[0] = 8;    /* 蛇头 */
     snake_x[1] = 15; snake_y[1] = 8;
     snake_x[2] = 14; snake_y[2] = 8;
@@ -191,7 +204,8 @@ static void Snake_Init(void)
 
     Snake_PlaceFood();
     last_move_ms = Timer_GetMs();
-    OLED_Clear();
+    turn_used = 0;
+    OLED_Clear_GRAM();
 }
 
 static void Snake_ShowEndScreen(const char *message, u16 blink_interval)
@@ -225,6 +239,7 @@ void Snake_Run(void)
     SnakeResult result;
 
     Snake_Init();
+    Snake_Draw();
 
     while (1)
     {
@@ -234,6 +249,7 @@ void Snake_Run(void)
         if (Timer_GetMs() - last_move_ms >= MOVE_INTERVAL)
         {
             last_move_ms = Timer_GetMs();
+            turn_used = 0;
             result = Snake_Update();
             if (result != SNAKE_OK)
             {
@@ -247,9 +263,9 @@ void Snake_Run(void)
                 }
                 break;
             }
+            Snake_Draw();
         }
-        Snake_Draw();
     }
 
-    OLED_Clear();
+    Settings_UpdateHighScore(score);
 }

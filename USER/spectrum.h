@@ -5,6 +5,6 @@
 
 #define SPECTRUM_BAR_COUNT 16
 
-void Spectrum_ComputeBars(const u8 samples[128], u8 bars[SPECTRUM_BAR_COUNT]);
+void Spectrum_ComputeBars(const u16 samples[128], u8 bars[SPECTRUM_BAR_COUNT]);
 
 #endif
