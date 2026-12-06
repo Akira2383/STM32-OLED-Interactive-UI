@@ -21,7 +21,8 @@
 
 #define GAME_SNAKE 0
 #define GAME_BRICK 1
-#define GAME_COUNT 2
+#define GAME_TREE  2
+#define GAME_COUNT 3
 
 void UI_DrawBMP_Fast(u8 x,u8 y,u8 width,u8 height, const u8 *pic, u8 mode);
 void UI_Draw_Menu(u8 cursor_pos);

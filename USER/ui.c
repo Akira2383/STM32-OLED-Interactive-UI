@@ -46,10 +46,11 @@ void UI_DrawGameMenu(u8 cursor_pos)
 {
     OLED_Clear_GRAM();
     OLED_ShowString(0, 0,  (u8 *)"Games", 12, 1);
-    OLED_ShowString(0, 16, (u8 *)"Snake", 12, 1);
-    OLED_ShowString(0, 32, (u8 *)"Breakout", 12, 1);
-    OLED_ShowString(MENU_CURSOR_X, (u8)(16 + cursor_pos * 16), (u8 *)"<", 12, 1);
-    OLED_ShowString(0, 54, (u8 *)"ENTER=OK LONG=BACK", 8, 1);
+    OLED_ShowString(0, 14, (u8 *)"Snake", 12, 1);
+    OLED_ShowString(0, 26, (u8 *)"Breakout", 12, 1);
+    OLED_ShowString(0, 38, (u8 *)"Xmas Tree", 12, 1);
+    OLED_ShowString(MENU_CURSOR_X, (u8)(14 + cursor_pos * 12), (u8 *)"<", 12, 1);
+    OLED_ShowString(0, 56, (u8 *)"ENTER=OK LONG=BACK", 8, 1);
     OLED_Refresh();
 }
 
