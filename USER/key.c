@@ -18,8 +18,8 @@ static Key_t *const key_list[KEY_COUNT] = {
 };
 
 
-static u8 Read_PA1(void) { return !GPIO_ReadInputDataBit(GPIOA, GPIO_Pin_1); }
-static u8 Read_PA2(void) { return !GPIO_ReadInputDataBit(GPIOA, GPIO_Pin_2); }
+static u8 Read_PA1(void) { return GPIO_ReadInputDataBit(GPIOA, GPIO_Pin_1); }
+static u8 Read_PA2(void) { return GPIO_ReadInputDataBit(GPIOA, GPIO_Pin_2); }
 
 
 static void Key_Reset(Key_t *key, u8 (*read_pin)(void))
@@ -42,7 +42,7 @@ void Key_Init(void)
 
     GPIO_InitStructure.GPIO_Pin = GPIO_Pin_1 | GPIO_Pin_2 | GPIO_Pin_3 |
                                   GPIO_Pin_5 | GPIO_Pin_6;
-    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_IPU;
+    GPIO_InitStructure.GPIO_Mode = GPIO_Mode_IPD;
     GPIO_Init(GPIOA, &GPIO_InitStructure);
 
     Key_Reset(&key_next,  Read_PA1);
@@ -180,4 +180,10 @@ void Key_ClearEvents(void)
         }
     }
     __set_PRIMASK(primask);
+}
+
+
+u8 Key_IsPressed(const Key_t *key)
+{
+    return (u8)(key->state != KEY_IDLE);
 }

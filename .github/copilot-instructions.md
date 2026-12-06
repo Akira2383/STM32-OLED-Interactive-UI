@@ -30,7 +30,7 @@
 - Normal display updates should draw into `OLED_GRAM` and call `OLED_Refresh()`. Use `OLED_Clear_GRAM()` for a frame replacement, then `OLED_Refresh()`, as the Snake implementation does.
 - `OLED_Clear()` both zeros and refreshes the physical display, so using it in a tight loop has a display-traffic cost.
 - `UI_DrawBMP_Fast()` copies the bitmap into `OLED_GRAM` and flushes the affected pages; preserve its byte order and the `mode` convention (`0` invert, `1` normal).
-- Preserve the current pin assignments: software I2C PB6/PB7, light ADC PA0, and the two active keys PA1 (Next) and PA2 (Enter). PA3/PA5/PA6 remain configured as pull-up inputs but are not scanned because the 5-key pad is prone to contact issues.
+- Preserve the current pin assignments: software I2C PB6/PB7, light ADC PA0, and the two active-high keys PA1 (Next) and PA2 (Enter). PA3/PA5/PA6 remain configured as pull-down inputs but are not scanned because the 5-key pad is prone to contact issues.
 
 ## Code conventions
 

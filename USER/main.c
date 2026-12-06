@@ -7,6 +7,7 @@
 #include "key.h"
 #include "timer.h"
 #include "snake.h"
+#include "brick.h"
 #include "spectrum.h"
 #include "bsp_iwdg.h"
 #include "settings.h"
@@ -26,6 +27,7 @@ int main(void)
 {
     u8 current_state = STATE_BOOT;
     u8 menu_cursor = MENU_TERMINAL;
+    u8 game_cursor = GAME_SNAKE;
     u32 waveform_timer = 0;
     u32 panel_timer = 0;
     u32 spectrum_timer = 0;
@@ -82,9 +84,10 @@ int main(void)
                 }
                 else if (menu_cursor == MENU_TERMINAL)
                 {
-                    Snake_Run();
-                    current_state = STATE_MENU;
-                    App_EnterMenu(menu_cursor);
+                    current_state = STATE_GAME_MENU;
+                    game_cursor = GAME_SNAKE;
+                    Key_ClearEvents();
+                    UI_DrawGameMenu(game_cursor);
                 }
                 else if (menu_cursor == MENU_OPERATOR)
                 {
@@ -179,6 +182,37 @@ int main(void)
         else if (current_state == STATE_SYSTEM_INFO)
         {
             if (SysInfo_Update())
+            {
+                current_state = STATE_MENU;
+                App_EnterMenu(menu_cursor);
+            }
+        }
+        else if (current_state == STATE_GAME_MENU)
+        {
+            KeyEvent_t next_event = Key_GetEvent(&key_next);
+            KeyEvent_t enter_event = Key_GetEvent(&key_enter);
+
+            if (next_event == KEY_EVENT_CLICK || next_event == KEY_EVENT_REPEAT)
+            {
+                game_cursor++;
+                if (game_cursor >= GAME_COUNT) game_cursor = GAME_SNAKE;
+                UI_DrawGameMenu(game_cursor);
+            }
+
+            if (enter_event == KEY_EVENT_CLICK)
+            {
+                if (game_cursor == GAME_SNAKE)
+                {
+                    Snake_Run();
+                }
+                else
+                {
+                    Brick_Run();
+                }
+                Key_ClearEvents();
+                UI_DrawGameMenu(game_cursor);
+            }
+            else if (enter_event == KEY_EVENT_LONG)
             {
                 current_state = STATE_MENU;
                 App_EnterMenu(menu_cursor);

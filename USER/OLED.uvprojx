@@ -735,6 +735,16 @@
               <FilePath>.\snake.c</FilePath>
             </File>
             <File>
+              <FileName>brick.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\brick.h</FilePath>
+            </File>
+            <File>
+              <FileName>brick.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\brick.c</FilePath>
+            </File>
+            <File>
               <FileName>bsp_iwdg.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\bsp_iwdg.h</FilePath>

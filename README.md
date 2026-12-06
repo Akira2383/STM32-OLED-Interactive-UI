@@ -2,20 +2,21 @@
 
 This project is an interactive display system based on the **STM32F103C8T6** microcontroller, driving a 0.96-inch I2C OLED (SSD1306). 
 
-Unlike basic text-only demos, this project implements a complete **Finite State Machine (FSM)** architecture to handle custom bitmap rendering, boot animations, an interactive terminal menu, a Snake game, a real-time sensor visualization page, a live FFT view, a system diagnostics page, and persisted device settings.
+Unlike basic text-only demos, this project implements a complete **Finite State Machine (FSM)** architecture to handle custom bitmap rendering, boot animations, an interactive terminal menu with a game submenu (Snake / Breakout), a real-time sensor visualization page, a live FFT view, a system diagnostics page, and persisted device settings.
 
 ##  UI Showcase
 
-The system boots up with a custom 128x64 Rhodes Island logo, featuring a normal/inverted blinking animation. After the boot sequence, it transitions smoothly into an "Arknights" terminal-style menu with a moving cursor. All five entries are wired: Terminal launches Snake, Squads opens the system diagnostics page, Operator opens the live FFT view, Store opens persisted settings, and Base opens the live sensor page.
+The system boots up with a custom 128x64 Rhodes Island logo, featuring a normal/inverted blinking animation. After the boot sequence, it transitions smoothly into an "Arknights" terminal-style menu with a moving cursor. All five entries are wired: Terminal opens a game submenu (Snake / Breakout), Squads opens the system diagnostics page, Operator opens the live FFT view, Store opens persisted settings, and Base opens the live sensor page.
 
 ![UI Showcase](https://cdn.jsdelivr.net/gh/Akira2383/STM32-OLED-Interactive-UI@main/images/ui_showcase.gif)
 
 ##  Key Features
 
 *   **Custom Bitmap Rendering:** Implemented a low-level `ShowPicture` / `UI_DrawBMP_Fast` function to parse 1024-byte hex arrays into OLED GRAM pixels, displaying a full-screen 128x64 image.
-*   **Finite State Machine (FSM):** Decoupled the UI logic into distinct states (`STATE_BOOT`, `STATE_MENU`, `STATE_SENSOR_PAGE`, `STATE_OPERATOR_PAGE`, `STATE_SETTINGS`, `STATE_SYSTEM_INFO`), ensuring smooth transitions and preventing rendering conflicts.
+*   **Finite State Machine (FSM):** Decoupled the UI logic into distinct states (`STATE_BOOT`, `STATE_MENU`, `STATE_GAME_MENU`, `STATE_SENSOR_PAGE`, `STATE_OPERATOR_PAGE`, `STATE_SETTINGS`, `STATE_SYSTEM_INFO`), ensuring smooth transitions and preventing rendering conflicts.
 *   **Interactive Terminal Menu:** Five menu entries with a looping cursor. Next supports hold-to-repeat scrolling; a short Enter press activates the entry and a long Enter press goes back from any sub-page.
 *   **Snake Game:** A self-contained game mode on a 32x16 grid (4x4 pixel cells, 150ms steps) with wall/self collision detection, a win condition, and a blinking end screen.
+*   **Breakout Game:** 48 bricks in a 12x4 grid, a 16-pixel paddle and a 2x2 ball with per-frame collision against walls, paddle and bricks. Next moves the paddle right and Enter moves it left; holding Enter for 600 ms quits. Three lives, a live score/lives HUD, and win/lose end screens. Rendered by a full-screen redraw every 40 ms.
 *   **Live Sensor Page:** The ADC on PA0 runs in free-running conversion and is decimated to 1 kHz by the 1 ms timer into a 128-sample ring buffer using the full 12-bit range. The upper half renders an auto-gaining waveform (~30ms refresh), while the lower half shows the voltage, raw ADC value, and a progress bar (~100ms refresh).
 *   **Operator Spectrum Page:** The Operator menu entry opens a live FFT view. `spectrum.c` runs a 128-point fixed-point FFT (mean removal, Hann window, Q15 twiddles, lookup-table square root) over the 12-bit ADC samples and reduces 64 bins into 16 bars. The title sits in the upper half and the bars in the lower half. Note: the PA0 light-sensor input is slow-varying, so the bars mostly reflect quantization and ripple noise rather than a meaningful spectrum.
 *   **System Diagnostics Page (Squads):** Reads the internal temperature sensor and Vrefint through the ADC injected group (without disturbing the PA0 stream), estimates VDD, and shows uptime, reset cause, and per-key press counters.
@@ -31,7 +32,7 @@ The STM32 is connected to the OLED using flying wires (no breadboard for better 
 *   **GND**: GND
 *   **SCL**: PB6 (Software I2C)
 *   **SDA**: PB7 (Software I2C)
-*   **Keys**: PA1 (Next), PA2 (Enter) — internal pull-up, active low. PA3/PA5/PA6 are left as spare inputs (the original 5-key pad is prone to contact issues, so only two keys are used).
+*   **Keys**: PA1 (Next), PA2 (Enter) — internal pull-down, active high (pressed = 3.3V). PA3/PA5/PA6 are left as spare inputs (the original 5-key pad is prone to contact issues, so only two keys are used).
 *   **Analog Input**: PA0 (ADC1 Channel 0, 0–3.3V)
 
 Note: PA2 is defined as `OLED_RES` in `oled.h`, but that initialization is commented out and the pin is actually used as the Enter key.

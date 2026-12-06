@@ -38,5 +38,6 @@ void Key_Init(void);
 void Key_ScanAll(void);
 KeyEvent_t Key_GetEvent(Key_t *key);
 void Key_ClearEvents(void);
+u8 Key_IsPressed(const Key_t *key);
 
 #endif
