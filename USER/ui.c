@@ -77,6 +77,10 @@ void UI_DrawMenuCursor(u8 old_pos, u8 new_pos)
     OLED_RefreshPages(first_page, last_page);
 }
 
+static void UI_ClearRegion(u8 y_start, u8 y_end)
+{
+    u16 x;
+    u16 y;
 
 static void UI_ClearRegion(u8 y_start, u8 y_end)
 {

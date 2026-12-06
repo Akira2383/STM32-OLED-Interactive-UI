@@ -4,7 +4,7 @@
 #include "sys.h"
 #include "stdlib.h"	
 
-//-----------------OLED端口定义---------------- 
+//-----------------OLED露脣驴脷露篓脪氓---------------- 
 
 #define OLED_SCL_Clr() GPIO_ResetBits(GPIOB,GPIO_Pin_6)//SCL
 #define OLED_SCL_Set() GPIO_SetBits(GPIOB,GPIO_Pin_6)
@@ -16,8 +16,8 @@
 #define OLED_RES_Set() GPIO_SetBits(GPIOA,GPIO_Pin_2)
 
 
-#define OLED_CMD  0	//写命令
-#define OLED_DATA 1	//写数据
+#define OLED_CMD  0	//脨麓脙眉脕卯
+#define OLED_DATA 1	//脨麓脢媒戮脻
 
 void OLED_ClearPoint(u8 x,u8 y);
 void OLED_ColorTurn(u8 i);

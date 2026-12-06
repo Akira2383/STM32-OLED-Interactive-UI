@@ -12,6 +12,9 @@
 
 Key_t key_next;
 Key_t key_enter;
+Key_t key_up;
+Key_t key_left;
+Key_t key_right;
 
 static Key_t *const key_list[KEY_COUNT] = {
     &key_next, &key_enter
