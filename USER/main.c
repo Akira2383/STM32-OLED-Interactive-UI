@@ -8,6 +8,7 @@
 #include "timer.h"
 #include "snake.h"
 #include "brick.h"
+#include "tree.h"
 #include "spectrum.h"
 #include "bsp_iwdg.h"
 #include "settings.h"
@@ -205,9 +206,13 @@ int main(void)
                 {
                     Snake_Run();
                 }
-                else
+                else if (game_cursor == GAME_BRICK)
                 {
                     Brick_Run();
+                }
+                else
+                {
+                    Tree_Run();
                 }
                 Key_ClearEvents();
                 UI_DrawGameMenu(game_cursor);
