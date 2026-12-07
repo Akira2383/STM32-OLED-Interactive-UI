@@ -3,6 +3,7 @@
 #include "stm32f10x_tim.h"   /* TIM3 定时器 */
 #include "misc.h"             /* NVIC */
 #include "bsp_adc.h"
+#include "key.h"
 
 static volatile u32 ms_count = 0;   /* 毫秒计数，中断里累加 */
 
@@ -41,6 +42,7 @@ void TIM3_IRQHandler(void)
         TIM_ClearITPendingBit(TIM3, TIM_IT_Update);   /* 必须清标志 */
         ms_count++;
         ADC_SampleTick();
+        Key_ScanAll();
     }
 }
 

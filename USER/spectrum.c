@@ -15,13 +15,21 @@ static s16 fft_real[FFT_SIZE];
 static s16 fft_imaginary[FFT_SIZE];
 static u32 fft_magnitudes[FFT_BINS];
 
+/* cos(2*pi*index/FFT_SIZE) in Q15, valid for index 0..FFT_SIZE-1 */
 static s16 FFT_CosQ15(u8 index)
 {
+    s16 sign = 1;
+
+    if (index > FFT_SIZE / 2)
+    {
+        index = (u8)(FFT_SIZE - index);      /* cos(2*pi - x) = cos(x) */
+    }
     if (index > FFT_SIZE / 4)
     {
-        index = (u8)(FFT_SIZE / 2 - index);
+        index = (u8)(FFT_SIZE / 2 - index);  /* cos(pi - x) = -cos(x) */
+        sign = -1;
     }
-    return fft_cos_q15[index];
+    return (s16)(sign * fft_cos_q15[index]);
 }
 
 static void FFT_GetTwiddle(u8 index, s16 *cosine, s16 *sine)
@@ -100,27 +108,27 @@ static u32 FFT_Sqrt(u32 value)
     return q8 >> 8;
 }
 
-void Spectrum_ComputeBars(const u8 samples[ADC_SAMPLE_COUNT], u8 bars[SPECTRUM_BAR_COUNT])
+void Spectrum_ComputeBars(const u16 samples[ADC_SAMPLE_COUNT], u8 bars[SPECTRUM_BAR_COUNT])
 {
     u32 sum = 0;
     u32 max_magnitude = 0;
     u16 i;
     u16 j;
     u16 length;
-    u8 average;
+    u16 average;
     u8 group;
 
     for (i = 0; i < FFT_SIZE; i++)
     {
         sum += samples[i];
     }
-    average = (u8)(sum / FFT_SIZE);
+    average = (u16)(sum / FFT_SIZE);
 
     for (i = 0; i < FFT_SIZE; i++)
     {
-        s16 centered = (s16)samples[i] - average;
+        s16 centered = (s16)samples[i] - (s16)average;
         s16 window = (s16)((32767 - FFT_CosQ15((u8)i)) / 2);
-        fft_real[i] = (s16)(((s32)centered * 128 * window) / 32768);
+        fft_real[i] = (s16)(((s32)centered * 7 * window) / 32768);
         fft_imaginary[i] = 0;
     }
 

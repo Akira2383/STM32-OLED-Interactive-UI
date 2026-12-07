@@ -735,14 +735,24 @@
               <FilePath>.\snake.c</FilePath>
             </File>
             <File>
-              <FileName>breakout.h</FileName>
+              <FileName>brick.h</FileName>
               <FileType>5</FileType>
-              <FilePath>.\breakout.h</FilePath>
+              <FilePath>.\brick.h</FilePath>
             </File>
             <File>
-              <FileName>breakout.c</FileName>
+              <FileName>brick.c</FileName>
               <FileType>1</FileType>
-              <FilePath>.\breakout.c</FilePath>
+              <FilePath>.\brick.c</FilePath>
+            </File>
+            <File>
+              <FileName>tree.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\tree.h</FilePath>
+            </File>
+            <File>
+              <FileName>tree.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\tree.c</FilePath>
             </File>
             <File>
               <FileName>bsp_iwdg.h</FileName>
@@ -763,6 +773,26 @@
               <FileName>spectrum.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\spectrum.h</FilePath>
+            </File>
+            <File>
+              <FileName>settings.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\settings.c</FilePath>
+            </File>
+            <File>
+              <FileName>settings.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\settings.h</FilePath>
+            </File>
+            <File>
+              <FileName>sysinfo.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\sysinfo.c</FilePath>
+            </File>
+            <File>
+              <FileName>sysinfo.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\sysinfo.h</FilePath>
             </File>
           </Files>
         </Group>
