@@ -89,3 +89,10 @@ Thumbs.db
 outputs/
 .deeptutor/
 USER/*.log
+
+# PCB generation inputs (official KiCad libraries, re-downloadable)
+PCB/libcache/
+
+# Python caches
+__pycache__/
+*.pyc
