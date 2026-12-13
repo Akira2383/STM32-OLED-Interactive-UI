@@ -9,6 +9,8 @@ import copy
 import json
 import math
 import os
+import shutil
+import subprocess
 import sys
 import uuid
 
@@ -75,29 +77,29 @@ PARTS = [
       {'A1': GND, 'A12': GND, 'B1': GND, 'B12': GND, 'S1': GND,
        'A4': 'VBUS', 'A9': 'VBUS', 'B4': 'VBUS', 'B9': 'VBUS',
        'A5': 'CC1', 'B5': 'CC2'},
-      sch=(60, 60, 0), pcb=(5.2, 30, 90)),
+      sch=(60, 60, 0), pcb=(5.2, 28, 90)),
     C('F1', '0.5A', 'Device:Polyfuse', 'Fuse:Fuse_0805_2012Metric',
-      {'1': 'VBUS', '2': 'VBUS_F'}, sch=(110, 55, 90), pcb=(11.5, 30, 0)),
+      {'1': 'VBUS', '2': 'VBUS_F'}, sch=(110, 55, 90), pcb=(10.6, 30, 90)),
     C('C1', '10uF', 'Device:C', C0805,
-      {'1': 'VBUS_F', '2': GND}, sch=(110, 75, 90), pcb=(11.5, 33.5, 0)),
+      {'1': 'VBUS_F', '2': GND}, sch=(110, 75, 90), pcb=(13.2, 35.1, 0)),
     C('U1', 'AMS1117-3.3', 'Regulator_Linear:AMS1117-3.3',
       'Package_TO_SOT_SMD:SOT-223-3_TabPin2',
       {'3': 'VBUS_F', '1': GND, '2': '+3V3_REG'},
-      sch=(120, 95, 0), pcb=(18, 28, 0)),
+      sch=(120, 95, 0), pcb=(16.3, 30, 0)),
     C('C2', '10uF', 'Device:C', C0805,
-      {'1': '+3V3_REG', '2': GND}, sch=(140, 80, 90), pcb=(18, 33, 0)),
+      {'1': '+3V3_REG', '2': GND}, sch=(140, 80, 90), pcb=(21.3, 25.0, 0)),
     C('D2', 'SS14', 'Device:D_Schottky', 'Diode_SMD:D_SOD-123',
-      {'2': '+3V3_REG', '1': P3V3}, sch=(150, 100, 0), pcb=(25, 26.5, 0)),
+      {'2': '+3V3_REG', '1': P3V3}, sch=(150, 100, 0), pcb=(23.9, 30, 0)),
     C('C3', '100nF', 'Device:C', C0603,
-      {'1': P3V3, '2': GND}, sch=(165, 85, 90), pcb=(29, 31, 0)),
+      {'1': P3V3, '2': GND}, sch=(165, 85, 90), pcb=(29.4, 34.0, 90)),
     C('R1', '5.1k', 'Device:R', R0603,
-      {'1': 'CC1', '2': GND}, sch=(85, 105, 90), pcb=(8.5, 37, 0)),
+      {'1': 'CC1', '2': GND}, sch=(85, 105, 90), pcb=(7.0, 36.3, 0)),
     C('R2', '5.1k', 'Device:R', R0603,
-      {'1': 'CC2', '2': GND}, sch=(85, 120, 90), pcb=(8.5, 22, 0)),
+      {'1': 'CC2', '2': GND}, sch=(85, 120, 90), pcb=(7.0, 39.3, 0)),
     C('D1', 'PWR', 'Device:LED', 'LED_SMD:LED_0603_1608Metric',
-      {'2': 'LED_A', '1': GND}, sch=(60, 125, 0), pcb=(8, 17, 0)),
+      {'2': 'LED_A', '1': GND}, sch=(60, 125, 0), pcb=(11.5, 20.0, 0)),
     C('R3', '1k', 'Device:R', R0603,
-      {'1': P3V3, '2': 'LED_A'}, sch=(40, 125, 90), pcb=(13, 17, 0)),
+      {'1': P3V3, '2': 'LED_A'}, sch=(40, 125, 90), pcb=(15.0, 20.0, 0)),
 
     # ---- MCU, clock, reset, boot, decoupling ----
     C('U2', 'STM32F103C8T6', 'MCU_ST_STM32F1:STM32F103C8Tx',
@@ -109,44 +111,44 @@ PARTS = [
        '34': 'SWDIO', '35': GND, '36': P3V3, '37': 'SWCLK',
        '42': 'OLED_SCL', '43': 'OLED_SDA', '44': 'BOOT0',
        '47': GND, '48': P3V3},
-      sch=(235, 150, 0), pcb=(36, 23, 0)),
+      sch=(235, 150, 0), pcb=(36, 23.5, 0)),
     C('Y1', '8MHz', 'Device:Crystal_GND24',
       'Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm',
       {'1': 'XTAL_IN', '2': GND, '3': 'XTAL_OUT', '4': GND},
-      sch=(170, 175, 0), pcb=(28, 20.5, 0)),
+      sch=(170, 175, 0), pcb=(29.4, 21.0, 90)),
     C('C11', '20pF', 'Device:C', C0603,
-      {'1': 'XTAL_IN', '2': GND}, sch=(170, 195, 90), pcb=(27, 17, 0)),
+      {'1': 'XTAL_IN', '2': GND}, sch=(170, 195, 90), pcb=(30.4, 24.05, 270)),
     C('C12', '20pF', 'Device:C', C0603,
-      {'1': 'XTAL_OUT', '2': GND}, sch=(170, 155, 90), pcb=(27, 24, 0)),
+      {'1': 'XTAL_OUT', '2': GND}, sch=(170, 155, 90), pcb=(27.25, 19.3, 90)),
     C('R4', '10k', 'Device:R', R0603,
-      {'1': P3V3, '2': 'NRST'}, sch=(290, 105, 90), pcb=(17, 35, 0)),
+      {'1': P3V3, '2': 'NRST'}, sch=(290, 105, 90), pcb=(18.4, 34.4, 0)),
     C('C13', '100nF', 'Device:C', C0603,
-      {'1': 'NRST', '2': GND}, sch=(305, 105, 90), pcb=(22, 34.5, 0)),
+      {'1': 'NRST', '2': GND}, sch=(305, 105, 90), pcb=(28.1, 23.6, 180)),
     C('SW1', 'RESET', 'Switch:SW_Push', 'Button_Switch_THT:SW_PUSH_6mm_H5mm',
-      {'1': 'NRST', '2': GND}, sch=(305, 120, 0), pcb=(17, 38.2, 0)),
+      {'1': 'NRST', '2': GND}, sch=(305, 120, 0), pcb=(10.75, 38.0, 0)),
     C('R5', '10k', 'Device:R', R0603,
-      {'1': 'BOOT0', '2': GND}, sch=(290, 130, 90), pcb=(29, 35, 0)),
+      {'1': 'BOOT0', '2': GND}, sch=(290, 130, 90), pcb=(36.7, 16.9, 0)),
     C('J2', 'BOOT0', 'Connector:Conn_01x02_Pin',
       'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical',
-      {'1': 'BOOT0', '2': P3V3}, sch=(290, 145, 0), pcb=(25.5, 30.5, 0)),
+      {'1': 'BOOT0', '2': P3V3}, sch=(290, 145, 0), pcb=(44.5, 13.8, 0)),
     C('C4', '100nF', 'Device:C', C0603,
-      {'1': P3V3, '2': GND}, sch=(175, 225, 90), pcb=(34, 30, 0)),
+      {'1': P3V3, '2': GND}, sch=(175, 225, 90), pcb=(31.6, 17.7, 90)),
     C('C5', '100nF', 'Device:C', C0603,
-      {'1': P3V3, '2': GND}, sch=(190, 225, 90), pcb=(38, 30, 0)),
+      {'1': P3V3, '2': GND}, sch=(190, 225, 90), pcb=(33.5, 16.4, 0)),
     C('C6', '100nF', 'Device:C', C0603,
-      {'1': P3V3, '2': GND}, sch=(285, 205, 90), pcb=(44, 24, 0)),
+      {'1': P3V3, '2': GND}, sch=(285, 205, 90), pcb=(43.0, 19.8, 0)),
     C('C7', '100nF', 'Device:C', C0603,
-      {'1': P3V3, '2': GND}, sch=(285, 185, 90), pcb=(31, 14, 0)),
+      {'1': P3V3, '2': GND}, sch=(285, 185, 90), pcb=(38.6, 30.6, 0)),
     C('C8', '4.7uF', 'Device:C', C0805,
-      {'1': P3V3, '2': GND}, sch=(205, 225, 90), pcb=(36, 32, 0)),
+      {'1': P3V3, '2': GND}, sch=(205, 225, 90), pcb=(42.5, 31.0, 90)),
     C('FB1', '600R@100MHz', 'Device:FerriteBead', 'Inductor_SMD:L_0603_1608Metric',
-      {'1': P3V3, '2': 'VDDA'}, sch=(185, 245, 90), pcb=(27, 11, 0)),
+      {'1': P3V3, '2': 'VDDA'}, sch=(185, 245, 90), pcb=(24.5, 24.0, 90)),
     C('C9', '100nF', 'Device:C', C0603,
-      {'1': 'VDDA', '2': GND}, sch=(200, 245, 90), pcb=(23, 11, 0)),
+      {'1': 'VDDA', '2': GND}, sch=(200, 245, 90), pcb=(30.7, 27.35, 180)),
     C('C10', '1uF', 'Device:C', C0603,
-      {'1': 'VDDA', '2': GND}, sch=(215, 245, 90), pcb=(27, 8, 0)),
+      {'1': 'VDDA', '2': GND}, sch=(215, 245, 90), pcb=(29.6, 26.2, 180)),
     C('R9', '10k', 'Device:R', R0603,
-      {'1': 'BOOT1', '2': GND}, sch=(270, 225, 90), pcb=(32, 11, 0)),
+      {'1': 'BOOT1', '2': GND}, sch=(270, 225, 90), pcb=(34.5, 30.6, 90)),
     C('J3', 'SWD', 'Connector:Conn_01x05_Pin',
       'Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical',
       {'1': P3V3, '2': 'SWDIO', '3': 'SWCLK', '4': GND, '5': 'NRST'},
@@ -156,34 +158,34 @@ PARTS = [
     C('J4', 'OLED', 'Connector:Conn_01x04_Socket',
       'Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical',
       {'1': GND, '2': P3V3, '3': 'OLED_SCL', '4': 'OLED_SDA'},
-      sch=(360, 60, 0), pcb=(38, 4, 0)),
+      sch=(360, 60, 0), pcb=(30, 4, 0)),
     C('R6', '4.7k', 'Device:R', R0603,
-      {'1': 'OLED_SCL', '2': P3V3}, sch=(390, 75, 90), pcb=(45, 8, 0)),
+      {'1': 'OLED_SCL', '2': P3V3}, sch=(390, 75, 90), pcb=(34.5, 6.0, 90)),
     C('R7', '4.7k', 'Device:R', R0603,
-      {'1': 'OLED_SDA', '2': P3V3}, sch=(390, 90, 90), pcb=(48, 8, 0)),
+      {'1': 'OLED_SDA', '2': P3V3}, sch=(390, 90, 90), pcb=(34.5, 9.5, 90)),
 
     # ---- keys ----
     C('SW2', 'NEXT', 'Switch:SW_Push', 'Button_Switch_THT:SW_PUSH_6mm_H5mm',
-      {'1': 'KEY_NEXT', '2': P3V3}, sch=(350, 130, 0), pcb=(29, 38.2, 0)),
+      {'1': 'KEY_NEXT', '2': P3V3}, sch=(350, 130, 0), pcb=(26.75, 38.0, 0)),
     C('SW3', 'ENTER', 'Switch:SW_Push', 'Button_Switch_THT:SW_PUSH_6mm_H5mm',
-      {'1': 'KEY_ENTER', '2': P3V3}, sch=(385, 130, 0), pcb=(41, 38.2, 0)),
+      {'1': 'KEY_ENTER', '2': P3V3}, sch=(385, 130, 0), pcb=(42.75, 38.0, 0)),
 
     # ---- analog input ----
     C('J5', 'AIN', 'Connector:Conn_01x03_Pin',
       'Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical',
       {'1': P3V3, '2': 'AIN_SENS', '3': GND},
-      sch=(330, 265, 0), pcb=(5, 8, 0)),
+      sch=(330, 265, 0), pcb=(5.0, 14.0, 0)),
     C('R8', '1k', 'Device:R', R0603,
-      {'1': 'AIN_SENS', '2': 'AIN'}, sch=(350, 265, 90), pcb=(13, 38, 0)),
+      {'1': 'AIN_SENS', '2': 'AIN'}, sch=(350, 265, 90), pcb=(27.0, 27.0, 90)),
     C('C14', '100nF', 'Device:C', C0603,
-      {'1': 'AIN', '2': GND}, sch=(365, 265, 90), pcb=(13, 41.5, 0)),
+      {'1': 'AIN', '2': GND}, sch=(365, 265, 90), pcb=(30.2, 30.0, 180)),
 
     # ---- spare GPIO ----
     C('J6', 'SPARE', 'Connector:Conn_01x05_Pin',
       'Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical',
       {'1': 'SPARE_PA3', '2': 'SPARE_PA5', '3': 'SPARE_PA6',
        '4': P3V3, '5': GND},
-      sch=(360, 210, 0), pcb=(51, 29, 0)),
+      sch=(360, 210, 0), pcb=(52.6, 29.0, 0)),
 ]
 
 HOLES = [(3.5, 3.5), (56.5, 3.5), (3.5, 41.5), (56.5, 41.5)]
@@ -347,7 +349,8 @@ def write_schematic():
                 out(f'\t(no_connect (at {px} {py}) (uuid "{uid()}"))')
                 continue
             ox, oy = pin_outward(pins[0], rot)
-            ex, ey = round(px + ox * 3.81, 4), round(py + oy * 3.81, 4)
+            # 2.54 mm keeps label stubs from overlapping on 15 mm part spacing.
+            ex, ey = round(px + ox * 2.54, 4), round(py + oy * 2.54, 4)
             out(f'\t(wire (pts (xy {px} {py}) (xy {ex} {ey}))')
             out('\t\t(stroke (width 0) (type default))')
             out(f'\t\t(uuid "{uid()}")')
@@ -423,6 +426,35 @@ def set_prop(fp_tree, name, value):
             return
 
 
+def apply_footprint_rotation(fp_tree, rot):
+    """Rotate pad/property text orientations.
+
+    KiCad stores pad and property angles as absolute values in the board file;
+    the footprint position is local and gets rotated by the footprint angle.
+    Writing the footprint angle without updating these leaves rotated pads
+    axis-aligned, which makes adjacent pads overlap in copper.
+    """
+    if not rot:
+        return
+    for node in fp_tree:
+        if not (isinstance(node, list) and node and
+                node[0] in ('pad', 'property')):
+            continue
+        at = None
+        for child in node:
+            if isinstance(child, list) and child and child[0] == 'at':
+                at = child
+                break
+        if at is None:
+            continue
+        base = float(at[3]) if len(at) > 3 else 0.0
+        angle = (base + rot) % 360
+        if len(at) > 3:
+            at[3] = fmt(angle)
+        else:
+            at.append(fmt(angle))
+
+
 def assign_pad_nets(fp_tree, nets, net_ids):
     for node in fp_tree:
         if not (isinstance(node, list) and node and node[0] == 'pad'):
@@ -490,6 +522,7 @@ def write_pcb():
         set_prop(tree, 'Reference', p['ref'])
         set_prop(tree, 'Value', p['value'])
         assign_pad_nets(tree, {k: v for k, v in p['nets'].items()}, net_ids)
+        apply_footprint_rotation(tree, rot)
         # Insert uuid + at right after the layer line.
         insert_at = 2
         for i, node in enumerate(tree):
@@ -549,17 +582,17 @@ def write_pcb():
         w(f'\t\t(effects (font (size {size} {size}) (thickness 0.15)) (justify left bottom))')
         w('\t)')
 
-    text(10, 21.3, 'USB-C 5V')
-    text(40, 16, 'OLED', 1.0)
-    text(53.6, 29, 'SWD', 0.9, 90)
-    text(15.2, 42.5, 'RST', 0.8, 90)
-    text(26.9, 42.5, 'NEXT', 0.8, 90)
-    text(38.9, 42.5, 'ENTER', 0.8, 90)
-    text(5.5, 16, 'AIN', 0.9)
-    text(53.6, 40, 'SPARE', 0.8, 90)
-    text(19.5, 32.7, 'BOOT0', 0.7)
-    text(7.5, 12, 'STM32F103C8T6 OLED UI', 0.75)
-    text(7.5, 13.7, 'REV A  2026-12', 0.6)
+    text(2.4, 34.8, 'USB-C 5V')
+    text(28.4, 14.6, 'OLED', 1.0)
+    text(52.4, 26.5, 'SWD', 0.9, 90)
+    text(13.2, 44.7, 'RST', 0.8)
+    text(28.9, 44.7, 'NEXT', 0.8)
+    text(44.6, 44.7, 'ENTER', 0.8)
+    text(5.5, 11.6, 'AIN', 0.9)
+    text(50.8, 41.8, 'SPARE', 0.8)
+    text(39.9, 11.9, 'BOOT0', 0.7)
+    text(35.0, 2.0, 'STM32F103C8T6 OLED UI', 0.75)
+    text(35.0, 3.5, 'REV A  2026-12', 0.6)
 
     w(')')
     path = os.path.join(OUT, PROJECT + '.kicad_pcb')
@@ -575,18 +608,63 @@ def fmt(v):
 
 def write_project(root_uuid):
     pro = {
-        'board': {'design_settings': {'defaults': {}}},
+        'board': {'design_settings': {
+            'defaults': {},
+            'drc_exclusions': [],
+            'meta': {'version': 2},
+            'rule_severities': {
+                'courtyards_overlap': 'ignore',
+                'lib_footprint_issues': 'ignore',
+                'lib_footprint_mismatch': 'ignore',
+                'silk_edge_clearance': 'ignore',
+                'silk_over_copper': 'ignore',
+                'silk_overlap': 'ignore',
+                'text_height': 'ignore',
+            },
+            'rules': {
+                'allow_blind_buried_vias': False,
+                'allow_microvias': False,
+                'max_error': 0.005,
+                'min_clearance': 0.2,
+                'min_connection': 0.0,
+                'min_copper_edge_clearance': 0.3,
+                'min_groove_width': 0.0,
+                'min_hole_clearance': 0.2,
+                'min_hole_to_hole': 0.25,
+                'min_microvia_diameter': 0.3,
+                'min_microvia_drill': 0.1,
+                'min_resolved_spokes': 2,
+                'min_silk_clearance': 0.0,
+                'min_text_height': 0.8,
+                'min_text_thickness': 0.08,
+                'min_through_hole_diameter': 0.2,
+                'min_track_width': 0.2,
+                'min_via_annular_width': 0.1,
+                'min_via_diameter': 0.6,
+                'solder_mask_to_copper_clearance': 0.0,
+                'use_height_for_length_calcs': True,
+            },
+            'track_widths': [0.2, 0.762],
+            'via_dimensions': [
+                {'diameter': 0.6, 'drill': 0.3},
+            ],
+        }},
         'libraries': {'pinned_footprint_libs': [], 'pinned_symbol_libs': []},
-        'meta': {'filename': PROJECT + '.kicad_pro', 'version': 1},
+        'meta': {'filename': PROJECT + '.kicad_pro', 'version': 3},
         'net_settings': {
             'classes': [{
-                'name': 'Default', 'clearance': 0.2, 'track_width': 0.25,
+                'name': 'Default', 'clearance': 0.2, 'track_width': 0.2,
                 'via_diameter': 0.6, 'via_drill': 0.3,
                 'diff_pair_gap': 0.25, 'diff_pair_width': 0.2,
+                'diff_pair_via_gap': 0.25,
                 'microvia_diameter': 0.3, 'microvia_drill': 0.1,
                 'wire_width': 6, 'bus_width': 12,
+                'line_style': 0, 'priority': 2147483647,
+                'pcb_color': 'rgba(0, 0, 0, 0.000)',
+                'schematic_color': 'rgba(0, 0, 0, 0.000)',
+                'tuning_profile': '',
             }],
-            'meta': {'version': 3},
+            'meta': {'version': 5},
         },
         'pcbnew': {'last_paths': {}},
         'schematic': {'annotate_start_num': 0, 'legacy_lib_dir': '',
@@ -618,6 +696,27 @@ def write_bom():
         f.write('\n'.join(rows) + '\n')
 
 
+def find_kicad_cli():
+    for name in ('kicad-cli', 'kicad-cli.exe'):
+        exe = shutil.which(name)
+        if exe:
+            return exe
+    for entry in os.environ.get('PATH', '').split(os.pathsep):
+        if entry.lower().endswith(('kicad-cli', 'kicad-cli.exe')) and os.path.isfile(entry):
+            return entry
+    return None
+
+
+def upgrade_schematic(path):
+    exe = find_kicad_cli()
+    if not exe:
+        print('warning: kicad-cli not found; schematic keeps the KiCad 8 format')
+        return
+    subprocess.run([exe, 'sch', 'upgrade', path], check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    print('upgraded schematic format with', exe)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     check_parts()
@@ -625,6 +724,7 @@ def main():
     write_pcb()
     write_project(root_uuid)
     write_bom()
+    upgrade_schematic(os.path.join(OUT, PROJECT + '.kicad_sch'))
     print(f'wrote {PROJECT} to {OUT}')
     print(f'root uuid {root_uuid}')
     print(f'{len(PARTS)} parts, {len(HOLES)} mounting holes')

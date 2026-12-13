@@ -3,9 +3,18 @@
 为 `STM32-Custom-OLED-Animation` 固件配套的独立一体板：STM32F103C8T6 + USB-C 供电 + SWD + 0.96" I2C OLED + 双按键 + 模拟输入。
 
 - 板框：60 × 45 mm，圆角 3 mm，2 层，1.6 mm 厚，4 × M3 安装孔
-- 工程格式：KiCad 8（`STM32_OLED_UI.kicad_pro/.kicad_sch/.kicad_pcb`）
+- 工程格式：KiCad 10（PCB `20260206` / 原理图 `20260306`，已由 KiCad 10 重新铺铜并保存）
 - 元件：39 个 + 4 个安装孔；原理图与 PCB 网络已对齐
-- PCB 已完成布局，**未布线**（保留网络飞线，布线留给你）
+- PCB 已完成布局**与布线**：25 个网络全部连通，F.Cu / B.Cu 双面铺 GND，可直接出板
+- 电源主干 30 mil（0.762 mm），LQFP-48 / USB-C 细间距焊盘处自动缩颈到 0.2 mm
+
+## 布局
+
+- 电源链（J1 → F1 → C1 → U1 → C2 → D2 → C3）贴近左侧 USB 输入，10uF 输入/输出电容环绕 U1，缩短 VBUS/3V3 大电流回路。
+- OSC：Y1 紧贴 U2 左侧引脚 5/6。XTAL_IN 焊盘到引脚 5 约 1.7 mm；XTAL_OUT 焊盘到引脚 6 约 4.7 mm。3225 四脚晶振的两个信号焊盘是对角排列的，同一封装无法让两端同时贴住相邻的 5/6 脚，因此取“一端最近”的摆法。C11 紧贴 XTAL_IN（距引脚 5 约 1.6 mm），C12 紧贴 Y1 的 XTAL_OUT 焊盘（约 1.4 mm），负载电容回路保持最短。
+- 去耦：C9/C10（VDDA）距引脚 9 约 2.6 / 2.1 mm；C13（NRST）距引脚 7 约 3.0 mm。C14（AIN）移到 U2 上方约 2.5 mm 的空区，给 0.6 mm 过孔让出 U2 左侧的逃逸通道；R8/C11/R5 也各微调 0.2–0.4 mm，为相邻的 0.6 mm 过孔留出 0.2 mm 间距。C4/C9–C14/Y1 与 U2 的器件外框有少量重叠，这是为了让焊盘尽量贴近引脚；实际铜箔间距由 DRC 保证。
+- SW1/SW2/SW3 等距排在底边（中心 x = 14/30/46 mm）；OLED 座 J4 居中贴顶边，方便外壳面板开孔对齐。
+- C5/C6/C7 分别贴近 U2 的 VDD 引脚 48/36/24，C8（4.7uF）放在右侧电源入口。
 
 > 原理图是"连通性优先"画法：每个引脚用一小段导线 + 网络标签连接，没有长走线。
 > 这样导入后网络绝对正确，外观可以在立创EDA里随意重排；**请保留网络标签名称**，改名会断网。
@@ -15,11 +24,17 @@
 | 文件 | 说明 |
 |---|---|
 | `kicad/STM32_OLED_UI_kicad.zip` | **立创EDA 4.1.128 实测可导入的工程包（推荐）** |
-| `kicad/STM32_OLED_UI.kicad_pro` | KiCad 8 工程 |
+| `kicad/STM32_OLED_UI.kicad_pro` | KiCad 10 工程（设计规则已显式写入） |
+| `kicad/DRC_report.rpt` | 官方 `kicad-cli pcb drc` 报告（0 违规 / 0 未连接） |
+| `kicad/gerber/` | Gerber 与 Excellon 钻孔文件（22 个） |
+| `kicad/STM32_OLED_UI_gerber.zip` | Gerber 打包，可直接上传嘉立创 |
 | `kicad/STM32_OLED_UI.kicad_sch` | 原理图（内嵌官方符号，不依赖外部库） |
 | `kicad/STM32_OLED_UI.kicad_pcb` | PCB（内嵌官方封装） |
 | `kicad/BOM.csv` | 逐位号 BOM |
-| `tools/` | 生成与自检脚本（可复现工程） |
+| `tools/generate_board.py` | 生成原理图 / 布局 / BOM / 工程文件 |
+| `tools/route_board.py` | 两层自动布线（A*）＋ 30 mil 电源主干/自动缩颈 ＋ 双面 GND 铺铜 ＋ 板边缝合过孔 |
+| `tools/check_board.py` | 原理图与封装一致性自检 |
+| `tools/check_routes.py` | 布线连通性 / 0.2 mm 间距 / 板边自检 |
 
 ## 导入立创EDA专业版
 
@@ -35,6 +50,7 @@
 注意：
 - 直接选单个 `.kicad_pro` 或双击会失败，必须走上面的“导入 → KiCad”并选 zip。
 - 立创EDA 4.x 的工程文件是 SQLite 的 `.eprj2`，旧版格式转换助手生成的 `.epro` 会报“导入的 zip 格式不符合标准”，本工程不再提供 `.epro`。
+- 导入得到的是**工程快照**，后续修改 `kicad/` 里的源文件不会自动同步；改完需重新导入。工程名重复会提示“工程名称已存在”，换个名字导入即可（旧工程可自行删除）。
 
 ## 接口定义
 
@@ -121,14 +137,41 @@ USB-C VBUS ── F1 0.5A ── AMS1117-3.3 ── D2 SS14 ── +3V3 ── M
 4. 板上丝印已标 USB / OLED / SWD / RST / NEXT / ENTER / AIN / SPARE / BOOT0。
 5. OLED 模块会从板子上边缘向外伸出约 25 mm，装外壳时预留空间；如需模块压在板上方，把 J4 旋转 180° 重新布局即可。
 
-## 布线建议
+## 布线结果
 
-- 设计规则：信号 0.25 mm，电源 0.5 mm，过孔 0.6/0.3 mm，间距 0.2 mm。
-- 建议顺序：USB → 3.3V → 晶振 → SWD → OLED I2C → 按键 → ADC。
-- 晶振走线尽量短，C11/C12 地回流直接到 MCU 的 GND 引脚，晶振下方不要走其他信号。
-- 底层整片铺 GND；顶层剩余区域也可铺 GND，注意 I2C 与 ADC 之间留间距。
-- ADC 的 R8/C14 靠近 MCU 的 PA0 放置，模拟走线远离 I2C 和晶振。
-- USB-C 的 CC 电阻靠近 J1；VBUS 走线加宽。
+已用 `tools/route_board.py` 完成两层布线，规则如下：
+
+| 项目 | 实际值 |
+|---|---|
+| 一般信号 | 0.20 mm |
+| VBUS / VBUS_F / +3V3_REG / +3V3 / VDDA | 30 mil = 0.762 mm 主干 |
+| LQFP-48 / USB-C 焊盘出口 | 0.20 mm 缩颈（0.5 / 0.8 mm 间距焊盘无法直接出 0.762 mm 线） |
+| GND | F.Cu + B.Cu 双面整片铺铜；焊盘到过孔支线优先 0.762 mm，密集处 0.2 mm |
+| 间距 | 0.20 mm（铺铜按 0.35 mm 避让） |
+| 过孔 | **全部 167 个统一 0.60 mm 外径 / 0.30 mm 钻孔**（含 101 个板边 GND 缝合孔） |
+| 板边铜皮 | ≥ 0.30 mm |
+
+- GND 用双面铜皮而不是细线：F.Cu 与 B.Cu 各铺一整片 GND。每个贴片地焊盘就近打一个过孔下地，另在板子四周空闲区加 101 个 0.6/0.3 mm 缝合过孔，把顶层与底层地连成一体。绝大多数过孔中心在焊盘外；USB-C VBUS 与 R9 地焊盘等少数大焊盘沿用板上原有的 via-in-pad 做法（这两处没有能放下 0.6 mm 孔的焊盘外位置）。
+- 30 mil 网络在 LQFP-48、USB-C 焊盘处自动缩颈；VBUS 从 USB-C 焊盘经 0.2 mm 短颈到 F1，F1 之后为 30 mil。VDDA 从 U2 引脚 9 经短颈到 C9/C10，其余为 30 mil。
+- 0.5 mm 间距的 LQFP-48 采用两层扇出：左/右/上/下四边引脚的出口通道在布线前预留，避免相邻网络抢占通道；晶振 C11/C12 与 Y1 的回路保持最短。
+- 4 个安装孔（H1–H4）与 USB-C 定位孔周围设 0.32 mm（≥12 mil）铜箔禁布区（keepout），禁止铺铜、走线和过孔；板边圆角按实际轮廓避让。
+- 铺铜由 KiCad 10 重新填充并保存为当前格式，不再使用旧版 `filled_polygon` 条带填充；`route_board.py` 写完后会自动调用 `kicad-cli pcb drc --refill-zones --save-board` 完成格式升级与铺铜。
+- 官方 DRC（对发布板重新铺铜复验）：**0 违规、0 未连接**。工程规则已把四类非电气检查设为忽略：courtyard 外框重叠（去耦电容刻意贴近 U2，实际器件本体不碰撞）、封装库版本差异（内嵌 KiCad 8 封装 vs 本机 KiCad 10 库）、丝印压铜/重叠（中文标注与高密度封装）、文字高度。电气规则（间距、过孔、孔间距、板边）全部保持 error。
+- 板边铜皮最小 0.4196 mm；工程规则按嘉立创 ≥0.4 mm 工艺设为 0.3 mm，因此板边告警按工艺能力放行。
+- 自动布线后曾出现 10 处断头（+3V3 主干 4 处、NRST/KEY_NEXT/KEY_ENTER/OLED_SCL/OLED_SDA 各 1 处），本发布板已手工补线并重新铺铜；重新布线后请以官方 DRC 的 unconnected 结果为准。
+- 0.6 mm 过孔比原 0.4 mm 孔径每边多 0.1 mm 铜盘，U2 左侧原 0.4 mm 过孔刚好挤过的通道放不下。本发布板对 AIN/VDDA 两条网络做了手工重布，并把 XTAL_OUT 外部过孔移到 Y1 外侧；重跑 `tools/route_board.py` 后如遇 0.6 mm 过孔放不下，按同样思路微调过孔位置与走线。
+- Gerber 由 `kicad-cli pcb export gerbers` 与 `kicad-cli pcb export drill` 生成，见 `kicad/gerber/`；上传嘉立创可直接用 `kicad/STM32_OLED_UI_gerber.zip`。
+
+重新生成（先生成布局，再布线；直接跑生成脚本会清掉布线）：
+
+```bash
+python tools/generate_board.py
+python tools/route_board.py -o kicad/STM32_OLED_UI.kicad_pcb
+python tools/check_board.py
+python tools/check_routes.py kicad/STM32_OLED_UI.kicad_pcb
+```
+
+> `route_board.py` 不带 `-o` 时只做一次布线试算、不落盘；改完 `generate_board.py` 里的布局后按上面的顺序重跑即可。
 
 ## 与固件的对应关系
 
