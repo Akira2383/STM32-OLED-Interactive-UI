@@ -26,19 +26,29 @@ The system boots up with a custom 128x64 Rhodes Island logo, featuring a normal/
 *   **Event-Driven Key Driver:** Two keys in use (PA1 Next, PA2 Enter), scanned from the 1 ms timer interrupt with a 20 ms stable-time debounce state machine. Events are `DOWN` (used by the game), `CLICK`, `LONG` (600 ms), and `REPEAT` (after 400 ms, every 120 ms), consumed through `Key_GetEvent()`. State transitions suppress any in-progress press until release so it cannot leak into the next page.
 *   **Independent Watchdog:** LSI 40kHz with a /64 prescaler and reload value 1875, giving roughly a 3-second timeout.
 
-##  Hardware Setup
+##  Hardware
 
-The STM32 is connected to the OLED using flying wires (no breadboard for better stability).
-*   **VCC**: 3.3V
-*   **GND**: GND
+The firmware runs on a custom 60 × 45 mm two-layer board (`PCB/`) built around the STM32F103C8T6, mounted in a 3D-printed enclosure (`enclosure/`).
+
+![PCB](images/pcb.png)
+
+*   **Power**: USB-C (5 V supply only) → 0.5 A fuse → AMS1117-3.3 → Schottky diode → +3V3
+*   **OLED**: 0.96" SSD1306 module plugs into the 4-pin socket J4 (GND / VCC / SCL / SDA)
 *   **SCL**: PB6 (Software I2C)
 *   **SDA**: PB7 (Software I2C)
-*   **Keys**: PA1 (Next), PA2 (Enter) — internal pull-down, active high (pressed = 3.3V). PA3/PA5/PA6 are left as spare inputs (the original 5-key pad is prone to contact issues, so only two keys are used).
-*   **Analog Input**: PA0 (ADC1 Channel 0, 0–3.3V)
+*   **Keys**: PA1 (Next), PA2 (Enter) — internal pull-down, active high (pressed = 3.3V). PA3/PA5/PA6 are left as spare inputs (the original 5-key pad is prone to contact issues, so only two keys are used). SW1 is the reset button.
+*   **Analog Input**: PA0 (ADC1 Channel 0, 0–3.3V), routed through an RC filter from the 3-pin input J5
+*   **Debug**: 5-pin SWD header J3 (3V3 / SWDIO / SWCLK / GND / NRST)
 
 Note: PA2 is defined as `OLED_RES` in `oled.h`, but that initialization is commented out and the pin is actually used as the Enter key.
 
-![Hardware Setup](https://cdn.jsdelivr.net/gh/Akira2383/STM32-OLED-Interactive-UI@main/images/setup.jpg)
+See `PCB/README.md` for the schematic, layout and BOM details.
+
+###  Enclosure
+
+The board fits into a two-part 3D-printed shell (front shell, back cover and three button caps; 56.1 × 65.1 × 22.4 mm). STL files are in `enclosure/stl/`, and the full design notes and print settings are in `enclosure/README.md`.
+
+![Enclosure](enclosure/renders/hero.png)
 
 ##  Tech Stack & Architecture
 
